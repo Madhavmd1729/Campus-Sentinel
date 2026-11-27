@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://campus-sentinel-backend-l42t.onrender.com/api/:path*"
+      "destination": "https://campus-sentinel-backend-142t.onrender.com/api/:path*"
     },
     {
       "source": "/(.*)",
