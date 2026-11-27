@@ -7,7 +7,7 @@
   "main": "src/server.js",
   "scripts": {
     "dev": "node --watch src/server.js",
-    "start": "node src/server.js"
+    "start": "node scripts/seed-security-admin.js && node src/server.js"
   },
   "engines": {
     "node": ">=20.19.0"
