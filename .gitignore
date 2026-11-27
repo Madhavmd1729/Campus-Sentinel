@@ -19,6 +19,9 @@ __pycache__/
 .pytest_cache/
 *.log
 
+# Downloaded local tunnel executable (installed by the project setup)
+tools/cloudflared/cloudflared.exe
+
 # Runtime data and user-submitted evidence
 storage/
 uploads/
