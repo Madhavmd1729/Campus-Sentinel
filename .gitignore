@@ -1,0 +1,34 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+!.env.security.example
+
+# Installed dependencies and virtual environments
+node_modules/
+.venv/
+venv/
+
+# Generated builds, caches and test output
+dist/
+build/
+coverage/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.log
+
+# Runtime data and user-submitted evidence
+storage/
+uploads/
+evidence/
+analysis_results/
+
+# Training artifacts not required by the application
+datasets/
+runs/
+
+# Local archives and operating-system files
+*.zip
+Thumbs.db
+.DS_Store
