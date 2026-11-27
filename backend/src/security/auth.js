@@ -85,9 +85,15 @@ export function safeUser(u) { return { id: String(u._id), name: u.name, role: u.
 export function sameOriginWrite(req, _res, next) {
   if (['GET','HEAD','OPTIONS'].includes(req.method)) return next();
   const origin = req.get('origin');
+  // Reverse proxies preserve the browser-facing host in X-Forwarded-Host while
+  // connecting to the service's own Host (for example, Vercel -> Render).
+  // Use only the first value because forwarding headers can be comma-separated.
+  const forwardedHost = String(req.get('x-forwarded-host') || '').split(',')[0].trim();
+  const allowedHosts = new Set([req.get('host'), forwardedHost].filter(Boolean));
+
   // Local dev: Vite proxy uses same browser origin. Non-browser PowerShell/CLI calls have no Origin.
   if (origin) {
-    try { const url = new URL(origin); if (url.host !== req.get('host') && !(['localhost:5173','127.0.0.1:5173'].includes(url.host) && process.env.NODE_ENV !== 'production')) throw Error('invalid origin'); }
+    try { const url = new URL(origin); if (!allowedHosts.has(url.host) && !(['localhost:5173','127.0.0.1:5173'].includes(url.host) && process.env.NODE_ENV !== 'production')) throw Error('invalid origin'); }
     catch { return next(bad(403, 'Cross-origin write rejected')); }
   }
   next();
