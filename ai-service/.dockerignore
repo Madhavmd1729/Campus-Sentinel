@@ -1,0 +1,12 @@
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+uploads
+evidence
+analysis_results
+datasets
+runs
+training/**/tests
+inference/tests

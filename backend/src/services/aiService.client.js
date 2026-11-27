@@ -13,6 +13,10 @@ const UPLOAD_ENDPOINT = '/videos/upload';
 const NETWORK_UNAVAILABLE = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EHOSTUNREACH', 'ECONNRESET', 'EAI_AGAIN', 'EPIPE']);
 const TIMEOUT_CODES = new Set(['ECONNABORTED', 'ETIMEDOUT']);
 
+function serviceHeaders() {
+  return config.aiService.token ? { 'X-AI-Service-Token': config.aiService.token } : {};
+}
+
 // Keep only a short, harmless description from a FastAPI error body.
 // FastAPI errors look like {"detail": "text"} or {"detail": [{"loc": [...], "msg": "..."}]}.
 function safeDetail(data) {
@@ -47,7 +51,7 @@ export async function forwardVideoToAiService({ filePath, originalName, mimeType
   const url = `${config.aiService.url}${UPLOAD_ENDPOINT}`;
   try {
     const res = await axios.post(url, form, {
-      headers: { ...form.getHeaders(), 'Content-Length': form.getLengthSync() },
+      headers: { ...form.getHeaders(), ...serviceHeaders(), 'Content-Length': form.getLengthSync() },
       timeout: config.aiService.timeoutMs,
       maxBodyLength: Infinity, // request body = the video (size already limited by Multer)
       maxContentLength: 10 * 1024 * 1024, // response = small JSON
@@ -115,7 +119,12 @@ export async function analyzeUploadedVideo(uploadId, { cameraId, recordedAt, for
     const res = await axios.post(
       `${config.aiService.url}${endpoint}`,
       { camera_id: cameraId, recorded_at: recordedAt ?? null, force },
-      { timeout: config.aiService.analysisTimeoutMs, maxContentLength: 20 * 1024 * 1024, maxRedirects: 0 }
+      {
+        headers: serviceHeaders(),
+        timeout: config.aiService.analysisTimeoutMs,
+        maxContentLength: 20 * 1024 * 1024,
+        maxRedirects: 0,
+      }
     );
     return res.data;
   } catch (err) {
@@ -126,7 +135,9 @@ export async function analyzeUploadedVideo(uploadId, { cameraId, recordedAt, for
 /** Which models FastAPI has loaded / unavailable / failed. */
 export async function getModelStatus() {
   try {
-    const res = await axios.get(`${config.aiService.url}/models/status`, { timeout: 120000, maxRedirects: 0 });
+    const res = await axios.get(`${config.aiService.url}/models/status`, {
+      headers: serviceHeaders(), timeout: 120000, maxRedirects: 0,
+    });
     return res.data;
   } catch (err) {
     throw toAppError(err, '/models/status', 'The AI service rejected the request');
@@ -138,7 +149,7 @@ export async function getEvidenceStream(uploadId, fileName) {
   const endpoint = `/evidence/${encodeURIComponent(uploadId)}/${encodeURIComponent(fileName)}`;
   try {
     const res = await axios.get(`${config.aiService.url}${endpoint}`, {
-      responseType: 'stream', timeout: 30000, maxRedirects: 0,
+      headers: serviceHeaders(), responseType: 'stream', timeout: 30000, maxRedirects: 0,
     });
     return res;
   } catch (err) {

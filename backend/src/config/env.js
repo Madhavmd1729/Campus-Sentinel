@@ -72,6 +72,8 @@ export const config = Object.freeze({
   }),
   aiService: Object.freeze({
     url: httpUrl('AI_SERVICE_URL', 'http://127.0.0.1:8000'),
+    // Optional locally, but set this to the same secret as the hosted AI service.
+    token: (process.env.AI_SERVICE_TOKEN || '').trim(),
     // How long to wait for FastAPI to accept the video and answer (default 10 minutes).
     timeoutMs: integer('AI_SERVICE_TIMEOUT_MS', 600000, { min: 1000, max: 3600000 }),
     // How long to wait for AI ANALYSIS of one video (default 30 minutes; CPU-only runs are slow).
