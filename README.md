@@ -1,61 +1,140 @@
-# CampusSentinel
+# Campus Sentinel
 
-AI-assisted campus safety and anomaly detection system.
+Campus Sentinel is a UCS503 Software Engineering project at TIET Patiala. It combines a role-based complaint portal with AI-assisted analysis of recorded campus camera footage. Students can report safety concerns with different privacy options, caretakers receive eligible complaints for their assigned locations, and administrators manage incidents, staff and AI alerts.
 
-CampusSentinel processes CCTV/video feeds, flags **possible** unsafe activity, and sends each one to an administrator dashboard as an incident for **human review**:
+Every AI result is treated as a possible incident that requires human verification. The system does not identify people, dispatch guards automatically or make disciplinary decisions.
 
-1. **Smoking** — custom CNN (trained from scratch) + YOLO cigarette detection, with an experimentally validated fusion strategy.
-2. **Fighting** — video-based action recognition (temporal model over clips, not single frames).
-3. **Restricted zone / restricted time** — pretrained YOLO person detection + tracking + polygon zones + time rules.
+- **Complaint management** - Submit signed-in or anonymous reports, attach evidence and follow status changes.
+- **Privacy and routing** - Keep reporter details private, route complaints by hostel or block, and request contact only with student consent.
+- **AI surveillance** - Analyse uploaded recordings for possible fighting, smoking and presence in restricted areas or after closing time.
+- **Human review** - Store evidence and confidence information so an administrator can review or dismiss every AI alert.
 
-The administrator reviews each incident and, if needed, contacts campus security by walkie-talkie.
-**The AI never dispatches guards and never makes disciplinary decisions. Every detection may be wrong.**
+## Team
 
----
+| Member | Roll number | Primary responsibility |
+|---|---:|---|
+| Madhav Mahajan | 1024031003 | Smoking detection, restricted-area detection, AI integration and system architecture |
+| Divyam Chopra | 1024030995 | Frontend, user experience and role-based workflows |
+| Manjot Singh | 1024030218 | Backend, database, deployment and architecture diagram |
 
-## Current status
+## Deliverables
 
-**Phase 1 — Project foundation: in progress.** Backend foundation tested; frontend foundation delivered. See [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) for detailed progress.
+- [Project proposal PDF](project-proposal/Campus_Sentinel_Project_Proposal.pdf) and [editable Word source](project-proposal/Campus_Sentinel_Project_Proposal.docx)
+- [Final project report PDF](project-report-final/Campus_Sentinel_Final_Report.pdf) and [editable Word source](project-report-final/Campus_Sentinel_Final_Report.docx)
+- [Final presentation](presentation/Campus_Sentinel_Final_Presentation.pptx)
+- [Madhav Mahajan's journal](journals/1024031003-madhav-mahajan/index.md)
+- [Divyam Chopra's journal](journals/1024030995-divyam-chopra/index.md)
+- [Manjot Singh's journal](journals/1024030218-manjot-singh/index.md)
+
+## System architecture
+
+```mermaid
+flowchart LR
+    U[Students caretakers and administrators] --> F[React frontend on Vercel]
+    F -->|HTTPS and session authentication| B[Express backend on Render]
+    B <--> D[(MongoDB)]
+    B -->|Video and analysis requests| T[Cloudflare Quick Tunnel]
+    T --> A[FastAPI AI service on project laptop]
+    A -->|Potential incidents and evidence| B
+```
+
+The backend is the system's source of truth. It validates access, stores complaint and incident records, protects evidence and communicates with the AI service using a separate service token.
+
+## Technology stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React 19, Vite, React Router, Axios and plain CSS |
+| Backend | Node.js, Express 5, Mongoose and Multer |
+| Database | MongoDB locally or MongoDB Atlas for deployment |
+| AI service | Python 3.12, FastAPI, PyTorch, torchvision, Ultralytics YOLO, OpenCV and ByteTrack |
+| Deployment | Vercel frontend, Render backend and a Cloudflare Quick Tunnel for the local AI service |
+
+## AI modules
+
+| Module | Implementation |
+|---|---|
+| Fighting detection | CNN-LSTM using ResNet18 frame features and temporal clip analysis |
+| Smoking detection | Custom smoking CNN combined with a fine-tuned YOLO cigarette detector |
+| Restricted-area detection | Pretrained YOLO person detection, ByteTrack tracking, normalized polygons and time rules |
+
+Model outputs can be wrong. Confidence values support review and do not prove misconduct.
+
+## Repository structure
+
+```text
+Campus-Sentinel/
+├── frontend/                 React and Vite web application
+├── backend/                  Express API and MongoDB integration
+├── ai-service/               FastAPI inference, training code and model files
+├── Docs/                     Architecture, API, datasets and model documentation
+├── journals/                 Week 1 to Week 17 individual journals
+├── project-proposal/         Proposal in PDF and editable Word formats
+├── project-report-final/     Final report in PDF and editable Word formats
+├── presentation/             Final PowerPoint presentation
+├── render.yaml               Render backend deployment configuration
+└── README.md                 Repository overview
+```
+
+## Local setup
+
+Requirements:
+
+- Node.js 22.22 or later
+- Python 3.12
+- MongoDB locally or a MongoDB Atlas connection
+- npm and pip
+
+### 1. Backend
+
+```powershell
+cd backend
+Copy-Item .env.example .env
+npm install
+npm run dev
+```
+
+The backend runs at `http://127.0.0.1:5000`. Configure real secrets only in `backend/.env`; never commit that file.
+
+### 2. Frontend
+
+In a second terminal:
+
+```powershell
+cd frontend
+Copy-Item .env.example .env
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`.
+
+### 3. AI service
+
+Create `ai-service/.venv`, install the packages from `ai-service/requirements.txt`, and then run `Start-CampusSentinel-AI.bat` from the repository root. The local API runs at `http://127.0.0.1:8000`.
+
+For the deployed backend, run `Start AI Tunnel.cmd` and set the generated `https://...trycloudflare.com` address as `AI_SERVICE_URL` on Render. Keep the laptop and command window running while AI analysis is required.
+
+Detailed component instructions are available in [backend/README.md](backend/README.md), [frontend/README.md](frontend/README.md) and [ai-service/README.md](ai-service/README.md).
 
 ## Documentation
 
-| Document | Purpose |
-|---|---|
-| [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) | Progress log: phases, files, tests actually performed, decisions, next step |
-| [`docs/architecture.md`](docs/architecture.md) | Components, where they run, how they communicate, folder structure, design decisions |
-| [`docs/api-contract.md`](docs/api-contract.md) | Draft REST endpoints, Socket.IO events, and data shapes between components |
-| [`docs/datasets.md`](docs/datasets.md) | Dataset plan, verification checklist, and (later) verified sources/licenses/splits |
-| [`docs/model-cards/`](docs/model-cards/README.md) | One card per model: architecture, data, real metrics, limitations |
+- [System architecture](Docs/architecture.md)
+- [API contract](Docs/api-contract.md)
+- [Dataset notes](Docs/datasets.md)
+- [Model cards](Docs/model-cards/README.md)
+- [Project status and test record](Docs/PROJECT_STATUS.md)
 
-## Technology
+## Deployment notes
 
-- **AI service:** Python 3.12, FastAPI, OpenCV, PyTorch, Ultralytics YOLO, NumPy
-- **Backend:** Node.js, Express, MongoDB + Mongoose, Socket.IO, JWT
-- **Frontend:** React + Vite (JavaScript), Axios, Socket.IO client, plain CSS
-- **Training:** Google Colab (GPU); trained weights are downloaded into `ai-service/models/`
-- **Development:** Windows 11 (native), PowerShell, VS Code. No WSL. No Git for now.
+- The frontend is designed for Vercel and proxies `/api` requests to the Render backend.
+- The backend uses Render's free web-service plan and may take longer to answer its first request after inactivity.
+- The AI service runs on the team's laptop because the trained computer-vision models require more resources than the selected free hosting services provide.
+- A Quick Tunnel URL is temporary and can change whenever the tunnel restarts.
 
-## Setup and execution
+## Current limitations
 
-Detailed instructions: [`backend/README.md`](backend/README.md), [`frontend/README.md`](frontend/README.md).
-
-**Backend** (verified on Windows, 2026-11-13):
-
-```powershell
-cd "C:\Users\hp\Projects\CampusSentinel-Claude\backend"
-Copy-Item .env.example .env   # first time only
-npm install                   # first time only
-npm run dev
-```
-Check: `curl.exe -i http://localhost:5000/api/health` → HTTP 200, `"status":"ok"`.
-
-Frontend and AI service instructions will be added here once they have been run successfully.
-
-Planned local ports:
-
-| Component | URL |
-|---|---|
-| Frontend (Vite dev server) | http://localhost:5173 |
-| Backend (Express + Socket.IO) | http://localhost:5000 |
-| AI service (FastAPI) | http://localhost:8000 |
-| MongoDB | mongodb://localhost:27017 (local only — never exposed) |
+- The current project analyses uploaded recordings rather than live campus CCTV streams.
+- Restricted-area polygons require calibration for each real camera position.
+- Published model results are validation results; broader held-out evaluation is still required.
+- The application assists campus staff and always requires a human decision.
